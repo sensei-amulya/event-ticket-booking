@@ -120,26 +120,26 @@ npm run build
 
 ### Backend (`cd backend && npm test -- --coverage`)
 
-- **Test Suites:** `3 passed, 3 total` (`auth.test.ts`, `events.test.ts`, `bookings.test.ts`)
-- **Tests:** `24 passed, 24 total`
+- **Test Suites:** `4 passed, 4 total` (`errorHandler.test.ts`, `auth.test.ts`, `events.test.ts`, `bookings.test.ts`)
+- **Tests:** `32 passed, 32 total` (including concurrent booking race-condition protection)
 
 ```text
 -------------------|---------|----------|---------|---------|-------------------
 File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -------------------|---------|----------|---------|---------|-------------------
-All files          |   89.71 |    67.03 |   94.73 |      90 |                   
- src               |   93.75 |      100 |       0 |   93.75 |                   
-  app.ts           |   93.75 |      100 |       0 |   93.75 | 14                
- src/config        |   91.66 |    47.05 |     100 |   91.66 |                   
+All files          |   94.72 |    76.34 |   97.36 |    94.7 |                   
+ src               |   94.11 |      100 |       0 |   94.11 |                   
+  app.ts           |   94.11 |      100 |       0 |   94.11 | 15                
+ src/config        |   91.66 |    52.63 |     100 |   91.66 |                   
   db.ts            |   88.88 |    66.66 |     100 |   88.88 | 7                 
-  env.ts           |     100 |    42.85 |     100 |     100 | 6-13              
+  env.ts           |     100 |       50 |     100 |     100 | 6-13              
  src/controllers   |   95.94 |      100 |     100 |   95.94 |                   
   ...Controller.ts |     100 |      100 |     100 |     100 |                   
   ...Controller.ts |   94.73 |      100 |     100 |   94.73 | 28                
   ...Controller.ts |   94.87 |      100 |     100 |   94.87 | 36,54             
- src/middleware    |   59.09 |    35.71 |      75 |   60.46 |                   
-  auth.ts          |   86.36 |       80 |     100 |   86.36 | 35,42-43          
-  errorHandler.ts  |   31.81 |    11.11 |      50 |   33.33 | 18-40             
+ src/middleware    |   95.45 |    92.85 |     100 |   95.34 |                   
+  auth.ts          |    90.9 |       80 |     100 |    90.9 | 42-43             
+  errorHandler.ts  |     100 |      100 |     100 |     100 |                   
  src/models        |     100 |      100 |     100 |     100 |                   
   Booking.ts       |     100 |      100 |     100 |     100 |                   
   Event.ts         |     100 |      100 |     100 |     100 |                   
@@ -161,6 +161,18 @@ All files          |   89.71 |    67.03 |   94.73 |      90 |
 
 - **Test Files:** `2 passed (2)` (`src/test/EventCard.test.tsx`, `src/test/MyBookingsPage.test.tsx`)
 - **Tests:** `4 passed (4)`
+
+## Architecture & Design Decisions
+
+- **Layered SOLID Structure:** `Routes → Controllers → Services → Models` keeps HTTP/Zod validation in controllers and pure business rules in services, with a centralized `errorHandler` middleware mapping domain, Zod, and Mongoose errors to consistent HTTP status codes.
+- **Concurrency-Safe Seat Reservations:** `BookingService.bookTickets` uses an atomic conditional `Event.findOneAndUpdate({ _id, dateTime: { $gt: now }, seatsAvailable: { $gte: tickets } }, { $inc: { seatsAvailable: -tickets } })` (with compensating rollback if persisting the `Booking` fails) so concurrent requests cannot oversell seats.
+- **Idempotent Cancellations:** `BookingService.cancelBooking` atomically transitions `status` from `'confirmed'` to `'cancelled'` via `findOneAndUpdate` before restoring seats, preventing double-cancellation seat inflation.
+- **Demo Trade-off (Admin Registration):** `POST /api/auth/register` and `RegisterPage` allow selecting `role: 'admin'` so reviewers can immediately test both user and admin workflows without manual database seeding; in production, admin provisioning would be restricted to an invite flow or CLI seed script.
+
+## Deployment (Render + Vercel)
+
+- **Backend (`render.yaml`):** Deploy `backend/` as a Node web service (`npm install && npm run build`, start `npm start`) with `MONGODB_URI`, `JWT_SECRET`, and `CORS_ORIGIN` set to your frontend URL.
+- **Frontend (`frontend/vercel.json`):** Deploy `frontend/` on Vercel with `VITE_API_URL` set to your deployed backend URL (e.g. `https://your-api.onrender.com`). `vercel.json` includes SPA rewrites for client-side routes (`/bookings`, `/admin`).
 
 ## My AI Usage
 
