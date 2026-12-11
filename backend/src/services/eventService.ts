@@ -1,5 +1,5 @@
-import { IEvent } from '../models/Event';
-import { AppError } from '../utils/errors';
+import { Event, IEvent } from '../models/Event';
+import { AppError, ConflictError, NotFoundError } from '../utils/errors';
 
 export interface CreateEventInput {
   eventCode: string;
@@ -24,36 +24,55 @@ export interface SearchEventsFilter {
 }
 
 export class EventService {
-  /**
-   * Create a new event.
-   * TODO (Phase 2A): Enforce unique eventCode (throw ConflictError if it already exists).
-   */
-  async createEvent(_input: CreateEventInput): Promise<IEvent> {
-    throw new AppError('Not implemented: createEvent', 501);
+  private async ensureUniqueEventCode(eventCode: string, excludeEventId?: string): Promise<void> {
+    const query: Record<string, unknown> = { eventCode };
+    if (excludeEventId) {
+      query._id = { $ne: excludeEventId };
+    }
+
+    const existing = await Event.findOne(query);
+    if (existing) {
+      throw new ConflictError(`Event code "${eventCode}" already exists`);
+    }
   }
 
-  /**
-   * List all upcoming events (dateTime > now), sorted by dateTime ascending.
-   * TODO (Phase 2B): Implement upcoming events query.
-   */
+  async createEvent(input: CreateEventInput): Promise<IEvent> {
+    const eventCode = input.eventCode.trim();
+    await this.ensureUniqueEventCode(eventCode);
+
+    return Event.create({
+      ...input,
+      eventCode,
+    });
+  }
+
   async listUpcomingEvents(): Promise<IEvent[]> {
     throw new AppError('Not implemented: listUpcomingEvents', 501);
   }
 
-  /**
-   * Search events by name, venue, category, date range, or price range.
-   * TODO (Phase 2B): Build dynamic MongoDB filter query.
-   */
+
   async searchEvents(_filter: SearchEventsFilter): Promise<IEvent[]> {
     throw new AppError('Not implemented: searchEvents', 501);
   }
 
-  /**
-   * Update an existing event's details.
-   * TODO (Phase 2A): Enforce unique eventCode across other events; throw NotFoundError if missing.
-   */
-  async updateEvent(_eventId: string, _input: UpdateEventInput): Promise<IEvent> {
-    throw new AppError('Not implemented: updateEvent', 501);
+  async updateEvent(eventId: string, input: UpdateEventInput): Promise<IEvent> {
+    const updates: UpdateEventInput = { ...input };
+
+    if (updates.eventCode !== undefined) {
+      updates.eventCode = updates.eventCode.trim();
+      await this.ensureUniqueEventCode(updates.eventCode, eventId);
+    }
+
+    const updated = await Event.findByIdAndUpdate(eventId, updates, {
+      new: true,
+      runValidators: true,
+    });
+
+    if (!updated) {
+      throw new NotFoundError('Event not found');
+    }
+
+    return updated;
   }
 
   /**
