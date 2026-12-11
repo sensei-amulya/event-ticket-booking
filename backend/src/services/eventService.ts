@@ -1,5 +1,9 @@
 import { Event, IEvent } from '../models/Event';
-import { AppError, ConflictError, NotFoundError } from '../utils/errors';
+import { BadRequestError, ConflictError, NotFoundError } from '../utils/errors';
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 export interface CreateEventInput {
   eventCode: string;
@@ -47,12 +51,59 @@ export class EventService {
   }
 
   async listUpcomingEvents(): Promise<IEvent[]> {
-    throw new AppError('Not implemented: listUpcomingEvents', 501);
+    return Event.find({ dateTime: { $gt: new Date() } }).sort({ dateTime: 1 });
   }
 
+  async searchEvents(filter: SearchEventsFilter): Promise<IEvent[]> {
+    const query: Record<string, unknown> = {};
 
-  async searchEvents(_filter: SearchEventsFilter): Promise<IEvent[]> {
-    throw new AppError('Not implemented: searchEvents', 501);
+    if (filter.name?.trim()) {
+      query.name = new RegExp(escapeRegex(filter.name.trim()), 'i');
+    }
+
+    if (filter.venue?.trim()) {
+      query.venue = new RegExp(escapeRegex(filter.venue.trim()), 'i');
+    }
+
+    if (filter.category?.trim()) {
+      query.category = filter.category.trim().toLowerCase();
+    }
+
+    if (filter.startDate || filter.endDate) {
+      const dateQuery: Record<string, Date> = {};
+      if (filter.startDate) {
+        if (Number.isNaN(filter.startDate.getTime())) {
+          throw new BadRequestError('Invalid startDate filter');
+        }
+        dateQuery.$gte = filter.startDate;
+      }
+      if (filter.endDate) {
+        if (Number.isNaN(filter.endDate.getTime())) {
+          throw new BadRequestError('Invalid endDate filter');
+        }
+        dateQuery.$lte = filter.endDate;
+      }
+      query.dateTime = dateQuery;
+    }
+
+    if (filter.minPrice !== undefined || filter.maxPrice !== undefined) {
+      const priceQuery: Record<string, number> = {};
+      if (filter.minPrice !== undefined) {
+        if (Number.isNaN(filter.minPrice)) {
+          throw new BadRequestError('Invalid minPrice filter');
+        }
+        priceQuery.$gte = filter.minPrice;
+      }
+      if (filter.maxPrice !== undefined) {
+        if (Number.isNaN(filter.maxPrice)) {
+          throw new BadRequestError('Invalid maxPrice filter');
+        }
+        priceQuery.$lte = filter.maxPrice;
+      }
+      query.ticketPrice = priceQuery;
+    }
+
+    return Event.find(query).sort({ dateTime: 1 });
   }
 
   async updateEvent(eventId: string, input: UpdateEventInput): Promise<IEvent> {
@@ -75,20 +126,29 @@ export class EventService {
     return updated;
   }
 
-  /**
-   * Delete an event by ID.
-   * TODO (Phase 2B): Delete event and throw NotFoundError if it does not exist.
-   */
-  async deleteEvent(_eventId: string): Promise<void> {
-    throw new AppError('Not implemented: deleteEvent', 501);
+  async deleteEvent(eventId: string): Promise<void> {
+    const deleted = await Event.findByIdAndDelete(eventId);
+    if (!deleted) {
+      throw new NotFoundError('Event not found');
+    }
   }
 
-  /**
-   * Add seats to an existing event.
-   * TODO (Phase 2B): Validate positive integer seats and increment seatsAvailable atomically.
-   */
-  async addSeats(_eventId: string, _seats: number): Promise<IEvent> {
-    throw new AppError('Not implemented: addSeats', 501);
+  async addSeats(eventId: string, seats: number): Promise<IEvent> {
+    if (!Number.isInteger(seats) || seats < 1) {
+      throw new BadRequestError('Seats must be a whole number of at least 1');
+    }
+
+    const updated = await Event.findByIdAndUpdate(
+      eventId,
+      { $inc: { seatsAvailable: seats } },
+      { new: true }
+    );
+
+    if (!updated) {
+      throw new NotFoundError('Event not found');
+    }
+
+    return updated;
   }
 }
 

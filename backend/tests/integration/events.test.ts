@@ -131,10 +131,137 @@ describe('Events API (/api/events)', () => {
     });
   });
 
-  // TODO (Phase 2B - RED): Add tests for:
-  // - GET /api/events returns only upcoming events sorted by dateTime
-  // - GET /api/events/search filters by name, venue, category, date range, price range
-  // - DELETE /api/events/:id (Admin only, 204; 404 if missing)
-  // - POST /api/events/:id/add-seats (Admin only, rejects <= 0 or non-integer, increments seats)
+  describe('GET /api/events', () => {
+    it('returns only upcoming events sorted by dateTime ascending', async () => {
+      const { token } = await registerAndGetToken('user');
+      const pastDate = new Date(Date.now() - 24 * 60 * 60 * 1000);
+      const laterDate = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000);
+      const soonerDate = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+
+      await seedEvent({ eventCode: 'PAST-1', name: 'Past Show', dateTime: pastDate });
+      await seedEvent({ eventCode: 'FUT-2', name: 'Later Show', dateTime: laterDate });
+      await seedEvent({ eventCode: 'FUT-1', name: 'Sooner Show', dateTime: soonerDate });
+
+      const res = await request(app)
+        .get('/api/events')
+        .set('Authorization', `Bearer ${token}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body).toHaveLength(2);
+      expect(res.body.map((e: { eventCode: string }) => e.eventCode)).toEqual(['FUT-1', 'FUT-2']);
+    });
+  });
+
+  describe('GET /api/events/search', () => {
+    it('filters events by name, venue, category, date range, and price range', async () => {
+      const { token } = await registerAndGetToken('user');
+      const day3 = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+      const day8 = new Date(Date.now() + 8 * 24 * 60 * 60 * 1000);
+
+      await seedEvent({
+        eventCode: 'JAZZ-1',
+        name: 'Midnight Jazz Night',
+        venue: 'Blue Note Club',
+        category: 'concert',
+        dateTime: day3,
+        ticketPrice: 45,
+      });
+      await seedEvent({
+        eventCode: 'ROCK-1',
+        name: 'Rock Stadium Tour',
+        venue: 'Metro Arena',
+        category: 'concert',
+        dateTime: day8,
+        ticketPrice: 120,
+      });
+      await seedEvent({
+        eventCode: 'TECH-1',
+        name: 'JS Conf',
+        venue: 'Convention Center',
+        category: 'conference',
+        dateTime: day3,
+        ticketPrice: 80,
+      });
+
+      const byName = await request(app)
+        .get('/api/events/search?name=jazz')
+        .set('Authorization', `Bearer ${token}`);
+      expect(byName.status).toBe(200);
+      expect(byName.body).toHaveLength(1);
+      expect(byName.body[0].eventCode).toBe('JAZZ-1');
+
+      const byCategoryAndPrice = await request(app)
+        .get('/api/events/search?category=concert&minPrice=50&maxPrice=150')
+        .set('Authorization', `Bearer ${token}`);
+      expect(byCategoryAndPrice.status).toBe(200);
+      expect(byCategoryAndPrice.body).toHaveLength(1);
+      expect(byCategoryAndPrice.body[0].eventCode).toBe('ROCK-1');
+
+      const byVenueAndDate = await request(app)
+        .get(
+          `/api/events/search?venue=convention&startDate=${new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString()}&endDate=${new Date(Date.now() + 4 * 24 * 60 * 60 * 1000).toISOString()}`
+        )
+        .set('Authorization', `Bearer ${token}`);
+      expect(byVenueAndDate.status).toBe(200);
+      expect(byVenueAndDate.body).toHaveLength(1);
+      expect(byVenueAndDate.body[0].eventCode).toBe('TECH-1');
+    });
+  });
+
+  describe('DELETE /api/events/:id', () => {
+    it('allows an admin to delete an event and returns 404 if missing', async () => {
+      const { token: adminToken } = await registerAndGetToken('admin');
+      const { token: userToken } = await registerAndGetToken('user');
+      const event = await seedEvent({ eventCode: 'DEL-1' });
+
+      const forbidden = await request(app)
+        .delete(`/api/events/${event.id}`)
+        .set('Authorization', `Bearer ${userToken}`);
+      expect(forbidden.status).toBe(403);
+
+      const deleted = await request(app)
+        .delete(`/api/events/${event.id}`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(deleted.status).toBe(204);
+
+      const missing = await request(app)
+        .delete(`/api/events/${event.id}`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(missing.status).toBe(404);
+    });
+  });
+
+  describe('POST /api/events/:id/add-seats', () => {
+    it('allows an admin to add seats and rejects invalid seat counts', async () => {
+      const { token: adminToken } = await registerAndGetToken('admin');
+      const { token: userToken } = await registerAndGetToken('user');
+      const event = await seedEvent({ eventCode: 'SEAT-1', seatsAvailable: 20 });
+
+      const forbidden = await request(app)
+        .post(`/api/events/${event.id}/add-seats`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ seats: 10 });
+      expect(forbidden.status).toBe(403);
+
+      const zeroRes = await request(app)
+        .post(`/api/events/${event.id}/add-seats`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ seats: 0 });
+      expect(zeroRes.status).toBe(400);
+
+      const floatRes = await request(app)
+        .post(`/api/events/${event.id}/add-seats`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ seats: 5.5 });
+      expect(floatRes.status).toBe(400);
+
+      const okRes = await request(app)
+        .post(`/api/events/${event.id}/add-seats`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ seats: 30 });
+      expect(okRes.status).toBe(200);
+      expect(okRes.body.seatsAvailable).toBe(50);
+    });
+  });
 });
 
