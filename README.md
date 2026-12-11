@@ -38,6 +38,7 @@ event-ticket-booking/
 | `PUT` | `/api/events/:id` | Admin | Update an existing event |
 | `DELETE` | `/api/events/:id` | Admin | Delete an event |
 | `POST` | `/api/events/:id/add-seats` | Admin | Atomically increment `seatsAvailable` |
+| `POST` | `/api/events/seed` | Admin | Idempotently insert 6 demo upcoming events |
 | `POST` | `/api/events/:id/book` | Authenticated | Book tickets for an upcoming event |
 | `GET` | `/api/bookings/me` | Authenticated | List the current user's bookings |
 | `POST` | `/api/bookings/:id/cancel` | Owner | Cancel a confirmed booking before event start |
@@ -63,6 +64,12 @@ npm run dev
 ```
 
 The backend API runs on `http://localhost:5000`.
+
+To seed 6 demo events via CLI (or click **Load Demo Events** in the Admin Panel):
+
+```bash
+npm run seed
+```
 
 #### Backend Environment Variables (`backend/.env`)
 
@@ -121,7 +128,7 @@ npm run build
 ### Backend (`cd backend && npm test -- --coverage`)
 
 - **Test Suites:** `4 passed, 4 total` (`errorHandler.test.ts`, `auth.test.ts`, `events.test.ts`, `bookings.test.ts`)
-- **Tests:** `32 passed, 32 total` (including concurrent booking race-condition protection)
+- **Tests:** `33 passed, 33 total` (including concurrent booking race-condition protection and idempotent demo seeding)
 
 ```text
 -------------------|---------|----------|---------|---------|-------------------
