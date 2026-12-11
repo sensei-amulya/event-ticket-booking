@@ -104,13 +104,17 @@ npm run build
 
 ## Screenshots
 
-Screenshots are stored in [`docs/screenshots/`](docs/screenshots/) (ready for capture from `http://localhost:5173`):
+### Upcoming Events Dashboard
+![Upcoming Events Dashboard](docs/screenshots/events-dashboard.jpg)
 
-- **Login Page:** `docs/screenshots/login.png`
-- **Upcoming Events Dashboard:** `docs/screenshots/events-dashboard.png`
-- **Booking Modal:** `docs/screenshots/booking-modal.png`
-- **My Bookings Page:** `docs/screenshots/my-bookings.png`
-- **Admin Panel:** `docs/screenshots/admin-panel.png`
+### Booking Modal
+![Booking Modal](docs/screenshots/booking-modal.jpg)
+
+### My Bookings
+![My Bookings](docs/screenshots/my-bookings.png)
+
+### Admin Panel
+![Admin Panel](docs/screenshots/admin-panel.jpg)
 
 ## Test & Coverage Report
 
