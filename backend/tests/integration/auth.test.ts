@@ -78,4 +78,12 @@ describe('Auth API (/api/auth)', () => {
 
     expect(res.status).toBe(401);
   });
+
+  it('rejects requests with an invalid JWT token with 401', async () => {
+    const res = await request(app)
+      .get('/api/events')
+      .set('Authorization', 'Bearer invalid.jwt.token');
+
+    expect(res.status).toBe(401);
+  });
 });

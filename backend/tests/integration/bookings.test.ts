@@ -95,6 +95,29 @@ describe('Bookings API (/api/events/:id/book & /api/bookings)', () => {
 
       expect(res.status).toBe(404);
     });
+
+    it('prevents overselling under concurrent booking requests', async () => {
+      const userA = await registerAndGetToken('user', 'conc-a@example.com');
+      const userB = await registerAndGetToken('user', 'conc-b@example.com');
+      const event = await seedEvent({ seatsAvailable: 10 });
+
+      const [resA, resB] = await Promise.all([
+        request(app)
+          .post(`/api/events/${event.id}/book`)
+          .set('Authorization', `Bearer ${userA.token}`)
+          .send({ tickets: 6 }),
+        request(app)
+          .post(`/api/events/${event.id}/book`)
+          .set('Authorization', `Bearer ${userB.token}`)
+          .send({ tickets: 6 }),
+      ]);
+
+      const statuses = [resA.status, resB.status].sort();
+      expect(statuses).toEqual([201, 400]);
+
+      const updatedEvent = await Event.findById(event.id);
+      expect(updatedEvent?.seatsAvailable).toBe(4);
+    });
   });
 
   describe('GET /api/bookings/me', () => {
