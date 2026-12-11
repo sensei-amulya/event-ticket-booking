@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { bookingsApi } from '../api/client';
 import { BookingItem } from '../types';
 
@@ -44,11 +44,29 @@ export function MyBookingsPage() {
     return new Date(booking.eventId.dateTime) > new Date();
   };
 
+  const confirmedCount = useMemo(
+    () => bookings.filter((b) => b.status === 'confirmed').length,
+    [bookings]
+  );
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-[#333545]">My Bookings</h1>
-        <p className="mt-1 text-sm text-slate-500">Your digital passes and booking history.</p>
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <div>
+          <h1 className="text-2xl font-bold text-[#333545]">My Bookings</h1>
+          <p className="mt-1 text-sm text-slate-500">Your digital passes and booking history.</p>
+        </div>
+
+        {bookings.length > 0 && (
+          <div className="flex items-center gap-2 text-xs">
+            <span className="rounded-full bg-white px-3 py-1 font-medium text-slate-700 shadow-sm">
+              Total: {bookings.length}
+            </span>
+            <span className="rounded-full bg-emerald-50 px-3 py-1 font-semibold text-emerald-700">
+              Confirmed: {confirmedCount}
+            </span>
+          </div>
+        )}
       </div>
 
       {notice && (
@@ -65,7 +83,7 @@ export function MyBookingsPage() {
       {loading ? (
         <p className="text-sm text-slate-500">Loading bookings...</p>
       ) : bookings.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+        <div className="rounded-xl border border-slate-200 bg-white/95 p-8 text-center text-sm text-slate-500">
           You have not booked any tickets yet.
         </div>
       ) : (
@@ -77,7 +95,7 @@ export function MyBookingsPage() {
             return (
               <div
                 key={booking._id}
-                className="flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:flex-row"
+                className="flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white/95 shadow-sm sm:flex-row"
               >
                 {/* Left accent strip */}
                 <div className={`h-1.5 sm:h-auto sm:w-2 ${isConfirmed ? 'bg-[#F84464]' : 'bg-slate-300'}`} />
@@ -111,15 +129,28 @@ export function MyBookingsPage() {
                     </p>
                   </div>
 
-                  {canCancel(booking) && (
-                    <button
-                      type="button"
-                      onClick={() => handleCancel(booking._id)}
-                      className="self-start rounded-lg border border-rose-200 px-4 py-1.5 text-sm font-semibold text-[#F84464] hover:bg-rose-50 sm:self-center"
-                    >
-                      Cancel
-                    </button>
-                  )}
+                  <div className="flex items-center gap-3 self-start sm:self-center">
+                    {isConfirmed && (
+                      <div className="hidden rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-1.5 text-center sm:block">
+                        <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                          Pass
+                        </div>
+                        <div className="font-mono text-xs font-bold text-slate-700">
+                          {event?.eventCode || 'PASS'}
+                        </div>
+                      </div>
+                    )}
+
+                    {canCancel(booking) && (
+                      <button
+                        type="button"
+                        onClick={() => handleCancel(booking._id)}
+                        className="rounded-lg border border-rose-200 px-4 py-1.5 text-sm font-semibold text-[#F84464] hover:bg-rose-50"
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             );
