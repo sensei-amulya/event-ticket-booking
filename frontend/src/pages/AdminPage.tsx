@@ -117,11 +117,34 @@ export function AdminPage() {
     }
   };
 
+  const handleSeedDemo = async () => {
+    setError('');
+    setMessage('');
+    try {
+      const res = await eventsApi.seed();
+      setMessage(
+        `Loaded ${res.insertedCount} demo event${res.insertedCount === 1 ? '' : 's'} (${res.skippedCount} already existed).`
+      );
+      await loadEvents();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load demo events');
+    }
+  };
+
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Admin — Manage Events</h1>
-        <p className="mt-1 text-sm text-slate-500">Create, edit, delete events, or add seats.</p>
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-2xl font-semibold text-slate-900">Admin — Manage Events</h1>
+          <p className="mt-1 text-sm text-slate-500">Create, edit, delete events, or add seats.</p>
+        </div>
+        <button
+          type="button"
+          onClick={handleSeedDemo}
+          className="self-start rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:border-[#F84464] hover:text-[#F84464] sm:self-auto"
+        >
+          Load Demo Events
+        </button>
       </div>
 
       {error && (

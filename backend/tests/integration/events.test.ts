@@ -263,5 +263,31 @@ describe('Events API (/api/events)', () => {
       expect(okRes.body.seatsAvailable).toBe(50);
     });
   });
+
+  describe('POST /api/events/seed', () => {
+    it('allows an admin to idempotently seed demo events and blocks non-admins', async () => {
+      const { token: adminToken } = await registerAndGetToken('admin');
+      const { token: userToken } = await registerAndGetToken('user');
+
+      const forbidden = await request(app)
+        .post('/api/events/seed')
+        .set('Authorization', `Bearer ${userToken}`);
+      expect(forbidden.status).toBe(403);
+
+      const firstSeed = await request(app)
+        .post('/api/events/seed')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(firstSeed.status).toBe(200);
+      expect(firstSeed.body.insertedCount).toBe(6);
+      expect(firstSeed.body.skippedCount).toBe(0);
+
+      const secondSeed = await request(app)
+        .post('/api/events/seed')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(secondSeed.status).toBe(200);
+      expect(secondSeed.body.insertedCount).toBe(0);
+      expect(secondSeed.body.skippedCount).toBe(6);
+    });
+  });
 });
 

@@ -102,6 +102,11 @@ export const eventsApi = {
       method: 'POST',
       body: JSON.stringify({ seats }),
     }),
+
+  seed: () =>
+    request<{ insertedCount: number; skippedCount: number }>('/events/seed', {
+      method: 'POST',
+    }),
 };
 
 export const bookingsApi = {

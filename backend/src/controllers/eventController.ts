@@ -83,3 +83,12 @@ export async function addSeats(req: Request, res: Response, next: NextFunction):
     next(err);
   }
 }
+
+export async function seedEvents(_req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const result = await eventService.seedDemoEvents();
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}

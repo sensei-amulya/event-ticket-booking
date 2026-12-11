@@ -1,3 +1,4 @@
+import { buildDemoEvents } from '../data/demoEvents';
 import { Event, IEvent } from '../models/Event';
 import { BadRequestError, ConflictError, NotFoundError } from '../utils/errors';
 
@@ -149,6 +150,27 @@ export class EventService {
     }
 
     return updated;
+  }
+
+  /** Idempotently inserts demo events that do not already exist by eventCode. */
+  async seedDemoEvents(): Promise<{
+    insertedCount: number;
+    skippedCount: number;
+    events: IEvent[];
+  }> {
+    const demoEvents = buildDemoEvents();
+    const codes = demoEvents.map((e) => e.eventCode);
+    const existing = await Event.find({ eventCode: { $in: codes } }).select('eventCode');
+    const existingCodes = new Set(existing.map((e) => e.eventCode));
+
+    const toInsert = demoEvents.filter((e) => !existingCodes.has(e.eventCode));
+    const inserted = toInsert.length > 0 ? await Event.insertMany(toInsert) : [];
+
+    return {
+      insertedCount: inserted.length,
+      skippedCount: demoEvents.length - inserted.length,
+      events: inserted,
+    };
   }
 }
 
