@@ -46,7 +46,7 @@ export function RegisterPage() {
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#F84464] focus:outline-none"
             placeholder="Alex Rivera"
           />
         </div>
@@ -58,7 +58,7 @@ export function RegisterPage() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#F84464] focus:outline-none"
             placeholder="alex@example.com"
           />
         </div>
@@ -71,7 +71,7 @@ export function RegisterPage() {
             minLength={6}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#F84464] focus:outline-none"
             placeholder="At least 6 characters"
           />
         </div>
@@ -81,7 +81,7 @@ export function RegisterPage() {
             type="checkbox"
             checked={role === 'admin'}
             onChange={(e) => setRole(e.target.checked ? 'admin' : 'user')}
-            className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+            className="rounded border-slate-300 text-[#F84464] focus:ring-[#F84464]"
           />
           Register as Admin
         </label>
@@ -89,7 +89,7 @@ export function RegisterPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+          className="w-full rounded-lg bg-[#F84464] px-4 py-2 text-sm font-semibold text-white hover:bg-[#e03554] disabled:opacity-60"
         >
           {submitting ? 'Creating account...' : 'Create account'}
         </button>
@@ -97,7 +97,7 @@ export function RegisterPage() {
 
       <p className="mt-4 text-center text-sm text-slate-500">
         Already have an account?{' '}
-        <Link to="/login" className="font-medium text-indigo-600 hover:underline">
+        <Link to="/login" className="font-medium text-[#F84464] hover:underline">
           Log in
         </Link>
       </p>

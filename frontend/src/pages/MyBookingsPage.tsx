@@ -47,8 +47,8 @@ export function MyBookingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-900">My Bookings</h1>
-        <p className="mt-1 text-sm text-slate-500">View your ticket bookings or cancel before the event starts.</p>
+        <h1 className="text-2xl font-bold text-[#333545]">My Bookings</h1>
+        <p className="mt-1 text-sm text-slate-500">Your digital passes and booking history.</p>
       </div>
 
       {notice && (
@@ -77,45 +77,50 @@ export function MyBookingsPage() {
             return (
               <div
                 key={booking._id}
-                className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center"
+                className="flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:flex-row"
               >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2.5">
-                    <h2 className="text-base font-semibold text-slate-900">
-                      {event ? event.name : 'Event unavailable'}
-                    </h2>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${
-                        isConfirmed
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-slate-100 text-slate-600'
-                      }`}
-                    >
-                      {booking.status}
-                    </span>
+                {/* Left accent strip */}
+                <div className={`h-1.5 sm:h-auto sm:w-2 ${isConfirmed ? 'bg-[#F84464]' : 'bg-slate-300'}`} />
+
+                <div className="flex flex-1 flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2.5">
+                      <h2 className="text-base font-bold text-slate-900">
+                        {event ? event.name : 'Event unavailable'}
+                      </h2>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
+                          isConfirmed
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {booking.status}
+                      </span>
+                    </div>
+
+                    {event && (
+                      <p className="text-sm text-slate-600">
+                        {event.venue} · {new Date(event.dateTime).toLocaleString()}
+                      </p>
+                    )}
+
+                    <p className="text-xs text-slate-500">
+                      {booking.tickets} ticket{booking.tickets > 1 ? 's' : ''} · Total: $
+                      {booking.totalPrice} · Booked {new Date(booking.bookedAt).toLocaleString()}
+                    </p>
                   </div>
 
-                  {event && (
-                    <p className="text-sm text-slate-500">
-                      {event.venue} · {new Date(event.dateTime).toLocaleString()}
-                    </p>
+                  {canCancel(booking) && (
+                    <button
+                      type="button"
+                      onClick={() => handleCancel(booking._id)}
+                      className="self-start rounded-lg border border-rose-200 px-4 py-1.5 text-sm font-semibold text-[#F84464] hover:bg-rose-50 sm:self-center"
+                    >
+                      Cancel
+                    </button>
                   )}
-
-                  <p className="text-xs text-slate-500">
-                    {booking.tickets} ticket{booking.tickets > 1 ? 's' : ''} · Total: $
-                    {booking.totalPrice} · Booked {new Date(booking.bookedAt).toLocaleString()}
-                  </p>
                 </div>
-
-                {canCancel(booking) && (
-                  <button
-                    type="button"
-                    onClick={() => handleCancel(booking._id)}
-                    className="self-start rounded-lg border border-red-200 px-3.5 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 sm:self-center"
-                  >
-                    Cancel
-                  </button>
-                )}
               </div>
             );
           })}

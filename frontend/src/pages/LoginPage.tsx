@@ -43,7 +43,7 @@ export function LoginPage() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#F84464] focus:outline-none"
             placeholder="you@example.com"
           />
         </div>
@@ -55,7 +55,7 @@ export function LoginPage() {
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#F84464] focus:outline-none"
             placeholder="••••••••"
           />
         </div>
@@ -63,7 +63,7 @@ export function LoginPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+          className="w-full rounded-lg bg-[#F84464] px-4 py-2 text-sm font-semibold text-white hover:bg-[#e03554] disabled:opacity-60"
         >
           {submitting ? 'Logging in...' : 'Log in'}
         </button>
@@ -71,7 +71,7 @@ export function LoginPage() {
 
       <p className="mt-4 text-center text-sm text-slate-500">
         No account yet?{' '}
-        <Link to="/register" className="font-medium text-indigo-600 hover:underline">
+        <Link to="/register" className="font-medium text-[#F84464] hover:underline">
           Sign up
         </Link>
       </p>

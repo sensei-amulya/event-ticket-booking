@@ -14,6 +14,14 @@ const emptyFilters: SearchEventsParams = {
   maxPrice: '',
 };
 
+const categoryChips = [
+  { value: '', label: 'All Events' },
+  { value: 'concert', label: 'Concerts' },
+  { value: 'conference', label: 'Conferences' },
+  { value: 'sports', label: 'Sports' },
+  { value: 'theatre', label: 'Theatre' },
+];
+
 export function EventsPage() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [filters, setFilters] = useState<SearchEventsParams>(emptyFilters);
@@ -39,18 +47,32 @@ export function EventsPage() {
     loadUpcoming();
   }, []);
 
-  const handleSearch = async (e: FormEvent) => {
-    e.preventDefault();
+  const runSearch = async (nextFilters: SearchEventsParams) => {
     setNotice('');
     try {
       setLoading(true);
       setError('');
-      const data = await eventsApi.search(filters);
+      const data = await eventsApi.search(nextFilters);
       setEvents(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Search failed');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSearch = async (e: FormEvent) => {
+    e.preventDefault();
+    await runSearch(filters);
+  };
+
+  const handleCategoryChip = async (category: string) => {
+    const nextFilters = { ...filters, category };
+    setFilters(nextFilters);
+    if (!category && !filters.name && !filters.venue && !filters.startDate && !filters.endDate && !filters.minPrice && !filters.maxPrice) {
+      await loadUpcoming();
+    } else {
+      await runSearch(nextFilters);
     }
   };
 
@@ -68,11 +90,43 @@ export function EventsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Upcoming Events</h1>
-        <p className="mt-1 text-sm text-slate-500">Browse and book tickets for upcoming events.</p>
+      {/* Featured BookMyShow-style hero strip */}
+      <div className="rounded-xl bg-gradient-to-r from-[#2b2d3c] via-[#3b2638] to-[#F84464] p-6 text-white shadow-sm">
+        <div className="max-w-2xl">
+          <span className="rounded bg-white/15 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider">
+            Recommended Experiences
+          </span>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+            Discover Live Events Near You
+          </h1>
+          <p className="mt-1 text-sm text-white/80">
+            Book instant seats for concerts, tech conferences, sports, and theatre shows.
+          </p>
+        </div>
       </div>
 
+      {/* Category pill strip */}
+      <div className="flex flex-wrap items-center gap-2">
+        {categoryChips.map((chip) => {
+          const active = (filters.category || '') === chip.value;
+          return (
+            <button
+              key={chip.label}
+              type="button"
+              onClick={() => handleCategoryChip(chip.value)}
+              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                active
+                  ? 'bg-[#F84464] text-white'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:border-[#F84464] hover:text-[#F84464]'
+              }`}
+            >
+              {chip.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Search & Filter bar */}
       <form
         onSubmit={handleSearch}
         className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
@@ -80,10 +134,10 @@ export function EventsPage() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <input
             type="text"
-            placeholder="Event name"
+            placeholder="Search by event name"
             value={filters.name || ''}
             onChange={(e) => setFilters({ ...filters, name: e.target.value })}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#F84464] focus:outline-none"
           />
 
           <input
@@ -91,13 +145,13 @@ export function EventsPage() {
             placeholder="Venue"
             value={filters.venue || ''}
             onChange={(e) => setFilters({ ...filters, venue: e.target.value })}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#F84464] focus:outline-none"
           />
 
           <select
             value={filters.category || ''}
             onChange={(e) => setFilters({ ...filters, category: e.target.value })}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#F84464] focus:outline-none"
           >
             <option value="">All categories</option>
             <option value="concert">Concert</option>
@@ -113,7 +167,7 @@ export function EventsPage() {
               placeholder="Min $"
               value={filters.minPrice || ''}
               onChange={(e) => setFilters({ ...filters, minPrice: e.target.value })}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#F84464] focus:outline-none"
             />
             <input
               type="number"
@@ -121,7 +175,7 @@ export function EventsPage() {
               placeholder="Max $"
               value={filters.maxPrice || ''}
               onChange={(e) => setFilters({ ...filters, maxPrice: e.target.value })}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#F84464] focus:outline-none"
             />
           </div>
 
@@ -131,7 +185,7 @@ export function EventsPage() {
               aria-label="Start date"
               value={filters.startDate || ''}
               onChange={(e) => setFilters({ ...filters, startDate: e.target.value })}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#F84464] focus:outline-none"
             />
             <span className="text-xs text-slate-400">to</span>
             <input
@@ -139,7 +193,7 @@ export function EventsPage() {
               aria-label="End date"
               value={filters.endDate || ''}
               onChange={(e) => setFilters({ ...filters, endDate: e.target.value })}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#F84464] focus:outline-none"
             />
           </div>
 
@@ -153,7 +207,7 @@ export function EventsPage() {
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+              className="rounded-lg bg-[#F84464] px-5 py-2 text-sm font-semibold text-white hover:bg-[#e03554]"
             >
               Search
             </button>
@@ -179,7 +233,7 @@ export function EventsPage() {
           No events match your criteria.
         </div>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {events.map((ev) => (
             <EventCard key={ev._id} event={ev} onBook={setSelectedEvent} />
           ))}

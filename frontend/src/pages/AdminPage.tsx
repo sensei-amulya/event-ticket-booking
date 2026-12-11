@@ -236,7 +236,7 @@ export function AdminPage() {
         <div className="mt-4 flex items-center gap-3">
           <button
             type="submit"
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+            className="rounded-lg bg-[#F84464] px-4 py-2 text-sm font-semibold text-white hover:bg-[#e03554]"
           >
             {editingId ? 'Save Changes' : 'Create Event'}
           </button>
@@ -311,7 +311,7 @@ export function AdminPage() {
                       <button
                         type="button"
                         onClick={() => handleEdit(ev)}
-                        className="text-xs font-medium text-indigo-600 hover:underline"
+                        className="text-xs font-medium text-[#F84464] hover:underline"
                       >
                         Edit
                       </button>
