@@ -111,7 +111,7 @@ npm run build
 ![Booking Modal](docs/screenshots/booking-modal.jpg)
 
 ### My Bookings
-![My Bookings](docs/screenshots/my-bookings.png)
+![My Bookings](docs/screenshots/my-bookings.jpg)
 
 ### Admin Panel
 ![Admin Panel](docs/screenshots/admin-panel.jpg)
